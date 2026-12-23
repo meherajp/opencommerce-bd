@@ -1,0 +1,44 @@
+<!doctype html><html lang="bn"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>OpenCommerce BD</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f6f8;color:#182336;font:16px/1.5 system-ui;margin:auto;padding:4vw;max-width:1100px}header,section,article{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{font-weight:750;font-size:20px}header span,article div{flex:1}b{color:#2855ad}h1{font-size:clamp(26px,4vw,44px);margin-bottom:0}p,small{color:#596777}form,article,aside{background:white;padding:20px;border-radius:18px;margin:14px 0;border:1px solid #dee5eb}form,main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:14px;align-items:end}main{grid-template-columns:repeat(3,1fr);gap:7px}main div{background:#2855ad;color:white;border-radius:16px;padding:clamp(9px,2vw,22px);font-size:14px;overflow-wrap:anywhere}strong{display:block;font-size:clamp(18px,3vw,30px)}label{font-size:14px}input,textarea,select,button{font:inherit;padding:10px;border:1px solid #d6dee6;border-radius:10px;background:white;color:inherit;max-width:100%}label>*{display:block;width:100%;margin-top:6px}textarea{height:100px}button{cursor:pointer}form button{background:#2855ad;color:white}article div{min-width:min(100%,245px);overflow-wrap:anywhere;white-space:pre-wrap}section input{flex:1;min-width:100px}aside:empty{display:none}
+</style>
+<header><b>◈</b><span>OpenCommerce BD</span><button id=lang>EN</button></header><h1></h1><p id=note></p><main></main><form></form><aside></aside><section><input type=search id=q><button id=out></button></section><footer></footer>
+<script>
+const [mode,title,fields,states]=["Commerce", "Store operations|দোকানের হিসাব", "Order ID|অর্ডার নম্বর;SKU|পণ্য কোড;Price ৳|দাম,#;Delivery billed|ডেলিভারি চার্জ,#;Advance|অগ্রিম,#;Product cost|ক্রয়মূল্য,#;Courier cost|কুরিয়ার খরচ,#", "New|নতুন,Dispatched|পাঠানো হয়েছে,Delivered|ডেলিভারি হয়েছে,Returned|ফেরত"],P=mode=='Pay',C=mode=='Commerce',S=mode=='Social',key='OpenCommerce BD-v1', $=s=>document.querySelector(s),f=$('form'),spec=fields.split(';').map(x=>x.split(',')),statusList=states.split(',')
+let en=false,data=JSON.parse(localStorage.getItem(key)||'{"rows":[],"stock":{},"tasks":[]}'),rows=data.rows
+const t=x=>x.split('|')[en?0:1]||x,el=(parent,tag,text='')=>{let e=document.createElement(tag);e.textContent=text;parent.append(e);return e},btn=(p,x,fn)=>{let b=el(p,'button',t(x));b.type='button';b.onclick=fn},money=n=>'৳'+(n/100).toFixed(2),save=()=>{localStorage.setItem(key,JSON.stringify(data));draw()}
+function init(){
+$('h1').textContent=t(title);$('#lang').textContent=en?'বাংলা':'EN';document.documentElement.lang=en?'en':'bn'
+$('#note').textContent=t('This browser only • |শুধু এই ব্রাউজারে • ')+(P?t('Check statements manually. No funds transfer.|স্টেটমেন্ট নিজে মেলান। টাকা পাঠানো হয় না।'):S?t('Local time • Publish manually|স্থানীয় সময় • নিজে পোস্ট করুন'):t('One unit per order • Manual stock and site tasks|প্রতি অর্ডারে এক পিস • স্টক ও সাইটের কাজ নিজে আপডেট করুন'))
+$('#out').textContent=t('Export JSON|JSON ডাউনলোড');$('#q').placeholder=t('Search|খুঁজুন')
+let old=Array.from(f.elements,x=>x.value);f.replaceChildren()
+spec.forEach(([label,type,...opts],i)=>{let l=el(f,'label',t(label)),a=el(l,opts.length?'select':type=='*'?'textarea':'input');a.required=true
+if(opts.length)[type,...opts].forEach(o=>el(a,'option',o));else if(type=='#')Object.assign(a,{type:'number',min:0,max:1e9,step:0.01});else if(type=='@')a.type='datetime-local'
+if(old[i])a.value=old[i]})
+el(f,'button',t('+ Add entry|+ যোগ করুন'));draw()}
+f.onsubmit=e=>{e.preventDefault();let v=spec.map((a,i)=>{let x=f.elements[i].value.trim();return a[1]=='#'?Math.round(+x*100):x})
+if(v.includes('')||P&&!v[2]||C&&v[4]>v[2]+v[3])return alert(t('Check values|তথ্য ঠিক করুন'))
+let i=P?1:0;if(!S&&rows.some(r=>r.v[i].toUpperCase()==v[i].toUpperCase()))return alert(t('Duplicate ID|একই নম্বর আছে'))
+rows.unshift({v,s:0});f.reset();$('#q').value='';save()}
+function draw(){
+let m=$('main'),list=$('footer'),a=$('aside');[m,list,a].forEach(x=>x.replaceChildren())
+let sum=(s,fn)=>rows.filter(r=>r.s==s).reduce((n,r)=>n+fn(r.v),0),due=r=>r.s==1&&new Date(r.v[2])<=new Date()
+let metrics=P?[['Pending|অপেক্ষমাণ',money(sum(0,v=>v[2]))],['Matched|মিলেছে',money(sum(1,v=>v[2]))]]:C?[['Open COD|বকেয়া COD',money([0,1].reduce((n,i)=>n+sum(i,v=>v[2]+v[3]-v[4]),0))],['Delivered margin|ডেলিভারির লাভ',money(sum(2,v=>v[2]+v[3]-v[5]-v[6]))]]:[['Planned|পরিকল্পিত',sum(1,()=>1)],['Due|সময় হয়েছে',rows.filter(due).length]]
+for(let [x,y] of [['Total|মোট',rows.length],...metrics])el(el(m,'div',t(x)),'strong',y)
+if(C){
+btn(a,'Set stock|স্টক লিখুন',()=>{let k=prompt('SKU')?.trim();if(!k||k=='__proto__')return;let n=prompt(t('Available units|বর্তমান স্টক'));if(/^\d{1,8}$/.test(n)){data.stock[k]=+n;save()}})
+btn(a,'+ Website task|+ সাইটের কাজ',()=>{let x=prompt(t('Site and task|সাইট ও কাজ'))?.trim();if(x){data.tasks.push(x);save()}})
+el(a,'p',Object.entries(data.stock).map(([k,v])=>k+' × '+v).join(' • '))
+data.tasks.forEach((x,i)=>btn(a,'✓ '+x,()=>{data.tasks.splice(i,1);save()}))}
+let filtered=rows.filter(r=>r.v.join(' ').toLowerCase().includes($('#q').value.toLowerCase()))
+if(S)filtered.sort((a,b)=>a.v[2].localeCompare(b.v[2]))
+if(!filtered.length)el(list,'p',t('No entries here yet.|এখানে কোনো রেকর্ড নেই।'))
+for(let r of filtered){let {v,s}=r,b=el(list,'article'),d=el(b,'div')
+el(d,'b',v[0]+' · '+v[1]);el(d,'div',v.slice(2).map((x,i)=>t(spec[i+2][0])+' '+(typeof x=='number'?money(x):x)).join(' • '))
+if(C)el(d,'b','COD '+money(v[2]+v[3]-v[4]))
+if(S){if(due(r))el(d,'b',t('Due now|সময় হয়েছে'));btn(b,'Copy|কপি',async()=>{try{await navigator.clipboard.writeText(v[3])}catch{prompt('Copy',v[3])}})}
+let select=el(b,'select');statusList.forEach(x=>el(select,'option',t(x)));select.selectedIndex=s;select.onchange=()=>{r.s=select.selectedIndex;save()}
+btn(b,'Delete|মুছুন',()=>{if(confirm(t('Delete entry?|মুছে ফেলবেন?'))){rows.splice(rows.indexOf(r),1);save()}})}}
+$('#lang').onclick=()=>{en=!en;init()};$('#q').oninput=draw;$('#out').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({fields,states,amountUnit:'poisha',data},null,2)],{type:'application/json'}));a.download=key+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+init();if(S)setInterval(draw,60000)
+</script></html>
